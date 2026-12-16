@@ -168,6 +168,13 @@ html, body {
   box-shadow: 0 10px 26px rgba(225, 6, 0, 0.45);
 }
 
+.btn-primary:disabled {
+  background: #374151;
+  color: #94a3b8;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 /* HUD Mobile-First */
 .hud-layer {
   position: fixed;
@@ -385,6 +392,48 @@ html, body {
   padding: 6px 10px;
   border-radius: 8px;
   cursor: pointer;
+}
+
+.hud-mini-btn.active {
+  background: #eab308;
+  color: #090d16;
+  border-color: #fde047;
+}
+
+.finish-overlay {
+  z-index: 60;
+}
+
+.finish-card {
+  width: min(420px, 100%);
+  background: rgba(14, 19, 29, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.finish-kicker {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+}
+
+.finish-card h2 {
+  font-size: 38px;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.finish-card p {
+  color: #cbd5e1;
+  line-height: 1.5;
+  margin-bottom: 4px;
 }
 
 /* Contrôles tactiles bas d'écran */

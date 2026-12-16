@@ -4,12 +4,25 @@ import { V6HybridAudioEngine } from "./audioV6.js";
 import { MobileRaceUI } from "./mobileHud.js";
 
 async function bootstrap() {
+  if (typeof BABYLON === "undefined") {
+    const startButton = document.getElementById("btnStartRace");
+    const status = document.getElementById("glbStatusText");
+    if (startButton) {
+      startButton.disabled = true;
+      startButton.textContent = "MOTEUR 3D INDISPONIBLE";
+    }
+    if (status) {
+      status.innerHTML = "Impossible de charger Babylon.js. Vérifiez votre connexion réseau puis rechargez la page.";
+    }
+    return;
+  }
+
   configureDecoders();
 
   const canvas = document.getElementById("renderCanvas");
   // Détection WebGPU avec bascule automatique WebGL2 haute performance sur smartphone
   let engine;
-  if (navigator.gpu && await BABYLON.WebGPUEngine.IsSupportedAsync) {
+  if (navigator.gpu && await BABYLON.WebGPUEngine.IsSupportedAsync()) {
     engine = new BABYLON.WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: true });
     await engine.initAsync();
   } else {
