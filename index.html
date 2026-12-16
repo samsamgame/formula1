@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#07090d" />
+  <title>F1 APEX 3D — Mobile WebGPU / PBR Championship</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Babylon.js 7+ Engine & Official glTF/Draco/Meshopt/KTX2 Loaders (No Three.js) -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+  <canvas id="renderCanvas" touch-action="none"></canvas>
+
+  <!-- Écran de démarrage & sélection d'écurie / import GLB -->
+  <div id="startOverlay" class="overlay-screen">
+    <div class="start-card">
+      <div class="badge-row">
+        <span class="pill-badge">BABYLON.JS PBR / ACES</span>
+        <span class="pill-badge accent">11 ÉCURIES • 10 IA • STANDS</span>
+      </div>
+      <h1>F1 APEX <span>3D</span></h1>
+      <p class="subtitle">Pipeline maillage fin <code>.glb</code> (Draco / Meshopt / Clearcoat PBR) • Circuit GP 5,4 km avec voie des stands</p>
+
+      <div class="setup-grid">
+        <div class="setup-box">
+          <label for="teamSelect">Votre Écurie (Grille P11)</label>
+          <select id="teamSelect"></select>
+        </div>
+        <div class="setup-box">
+          <label for="lapsSelect">Distance de Course</label>
+          <select id="lapsSelect">
+            <option value="3">Sprint — 3 Tours</option>
+            <option value="5" selected>Grand Prix — 5 Tours</option>
+            <option value="10">Endurance — 10 Tours</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glb-loader-panel">
+        <div class="glb-status" id="glbStatusText">
+          Châssis .GLB : recherche de <code>./assets/models/cars/f1_2026_chassis.glb</code>...
+        </div>
+        <label class="btn-secondary" for="glbFileInput">
+          📂 Importer un châssis F1 (.glb) depuis le téléphone
+        </label>
+        <input type="file" id="glbFileInput" accept=".glb,.gltf" hidden />
+      </div>
+
+      <button id="btnStartRace" class="btn-primary">
+        DÉMARRER LE GRAND PRIX
+      </button>
+    </div>
+  </div>
+
+  <!-- HUD Mobile-First Ergonomique (Coins uniquement, centre dégagé) -->
+  <div id="hudLayer" class="hud-layer hidden">
+    <!-- Haut Gauche : Classement en direct (11 F1) -->
+    <div class="hud-top-left">
+      <div class="lap-banner">
+        <span id="hudPos">P11/11</span>
+        <span class="sep">|</span>
+        <span id="hudLap">TOUR 1/5</span>
+        <span class="sep">|</span>
+        <span id="hudSector">S1</span>
+      </div>
+      <div id="miniLeaderboard" class="mini-leaderboard"></div>
+    </div>
+
+    <!-- Haut Centre : Feux de départ & Alertes Stands / DRS -->
+    <div class="hud-top-center">
+      <div id="startLights" class="start-lights">
+        <span class="light-bulb"></span>
+        <span class="light-bulb"></span>
+        <span class="light-bulb"></span>
+        <span class="light-bulb"></span>
+        <span class="light-bulb"></span>
+      </div>
+      <div id="raceBanner" class="race-banner hidden"></div>
+    </div>
+
+    <!-- Haut Droite : Télémétrie & Caméra / Import GLB rapide -->
+    <div class="hud-top-right">
+      <div class="telemetry-card">
+        <div class="speed-row">
+          <span id="hudSpeed">000</span>
+          <small>KM/H</small>
+          <span id="hudGear" class="gear-box">N</span>
+        </div>
+        <div class="bars-row">
+          <div class="bar-item">
+            <span>ERS</span>
+            <div class="bar-track"><div id="ersFill" class="bar-fill ers"></div></div>
+          </div>
+          <div class="bar-item">
+            <span>PNEUS <b id="tireTag">M</b></span>
+            <div class="bar-track"><div id="tireFill" class="bar-fill tire"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button id="btnCam" class="hud-mini-btn" title="Changer de caméra">🎥 CAM</button>
+        <label for="glbFileInputHud" class="hud-mini-btn" title="Charger un modèle .glb">📂 .GLB</label>
+        <input type="file" id="glbFileInputHud" accept=".glb,.gltf" hidden />
+      </div>
+    </div>
+
+    <!-- Bas Gauche : Zone tactile direction analogique au pouce -->
+    <div id="steerZone" class="steer-zone">
+      <div id="steerRing" class="steer-ring">
+        <div id="steerKnob" class="steer-knob"></div>
+      </div>
+      <span class="zone-hint">DIRECTION</span>
+    </div>
+
+    <!-- Bas Centre : Stratégie Stands & Gommes -->
+    <div class="pit-dock">
+      <button id="btnPitRequest" class="pit-btn">BOX STANDS</button>
+      <div class="compound-group">
+        <button class="comp-btn" data-comp="0">S</button>
+        <button class="comp-btn active" data-comp="1">M</button>
+        <button class="comp-btn" data-comp="2">H</button>
+      </div>
+    </div>
+
+    <!-- Bas Droite : DRS, ERS, Frein, Accélérateur -->
+    <div class="controls-right">
+      <div class="aero-buttons">
+        <button id="btnDrs" class="aero-btn drs">DRS</button>
+        <button id="btnErs" class="aero-btn ers">ERS</button>
+      </div>
+      <div class="pedals-row">
+        <button id="btnBrake" class="pedal-btn brake">FREIN</button>
+        <button id="btnThrottle" class="pedal-btn throttle">GAZ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
