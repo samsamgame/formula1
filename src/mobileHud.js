@@ -6,6 +6,8 @@ export class MobileRaceUI {
     this.audio = audio;
     this.onStartCallback = onStartCallback;
     this.cameraMode = 0; // 0: Chase, 1: T-Cam Onboard, 2: Hélicoptère
+    this._finishOverlayShown = false;
+    this._offTrackWarningUntil = 0;
 
     this._populateTeamSelector();
     this._bindEvents();
@@ -136,16 +138,36 @@ export class MobileRaceUI {
       this.cameraMode = (this.cameraMode + 1) % 3;
     });
 
+    document.getElementById("btnPause").addEventListener("click", () => {
+      this.engine.racePaused = !this.engine.racePaused;
+      const btn = document.getElementById("btnPause");
+      btn.textContent = this.engine.racePaused ? "▶ REPRENDRE" : "⏸ PAUSE";
+      btn.classList.toggle("active", this.engine.racePaused);
+      this.showBanner(this.engine.racePaused ? "COURSE EN PAUSE" : "REPRISE");
+    });
+
+    document.getElementById("btnRestartRace").addEventListener("click", () => {
+      const teamId = document.getElementById("teamSelect").value;
+      const laps = parseInt(document.getElementById("lapsSelect").value, 10) || 5;
+      document.getElementById("finishOverlay").classList.add("hidden");
+      document.getElementById("startLights").classList.remove("hidden");
+      this._finishOverlayShown = false;
+      this.onStartCallback(teamId, laps);
+      this.runStartLightsSequence();
+    });
+
     // Clavier desktop optionnel pour tests rapides
     window.addEventListener("keydown", (e) => {
       const car = this.engine.playerCar;
       if (!car) return;
-      if (e.key === "ArrowUp" || e.key === "w") car.throttle = 1;
-      if (e.key === "ArrowDown" || e.key === "s") car.brake = 1;
-      if (e.key === "ArrowLeft" || e.key === "a") car.steer = -1;
-      if (e.key === "ArrowRight" || e.key === "d") car.steer = 1;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") car.throttle = 1;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") car.brake = 1;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") car.steer = -1;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") car.steer = 1;
       if (e.key === "e") car.ersDeploying = true;
       if (e.key === "r" && car.drsAvailable) car.drsActive = !car.drsActive;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+      if (e.key === " " && !e.repeat) document.getElementById("btnPause").click();
     });
     window.addEventListener("keyup", (e) => {
       const car = this.engine.playerCar;
@@ -192,6 +214,23 @@ export class MobileRaceUI {
   updateHUD() {
     const car = this.engine.playerCar;
     if (!car) return;
+
+    if (car.offTrack && performance.now() > this._offTrackWarningUntil) {
+      this.showBanner("LIMITES DE PISTE — ADHÉRENCE RÉDUITE");
+      this._offTrackWarningUntil = performance.now() + 2200;
+    }
+
+    if (this.engine.raceFinished && !this._finishOverlayShown) {
+      const result = this.engine.playerResult;
+      if (result) {
+        document.getElementById("finishTitle").textContent =
+          result.position === 1 ? "VICTOIRE !" : `P${result.position} à l'arrivée`;
+        document.getElementById("finishResult").textContent =
+          `Vous avez terminé le Grand Prix en position ${result.position} sur 11.`;
+        document.getElementById("finishOverlay").classList.remove("hidden");
+        this._finishOverlayShown = true;
+      }
+    }
 
     const speedKmh = Math.round(car.speedMs * 3.6);
     const gear = speedKmh < 5 ? "N" : Math.min(8, Math.floor(speedKmh / 43) + 1);

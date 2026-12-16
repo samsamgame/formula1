@@ -103,6 +103,7 @@
       </div>
       <div class="quick-actions">
         <button id="btnCam" class="hud-mini-btn" title="Changer de caméra">🎥 CAM</button>
+        <button id="btnPause" class="hud-mini-btn" title="Mettre en pause">⏸ PAUSE</button>
         <label for="glbFileInputHud" class="hud-mini-btn" title="Charger un modèle .glb">📂 .GLB</label>
         <input type="file" id="glbFileInputHud" accept=".glb,.gltf" hidden />
       </div>
@@ -136,6 +137,15 @@
         <button id="btnBrake" class="pedal-btn brake">FREIN</button>
         <button id="btnThrottle" class="pedal-btn throttle">GAZ</button>
       </div>
+    </div>
+  </div>
+
+  <div id="finishOverlay" class="overlay-screen finish-overlay hidden">
+    <div class="finish-card">
+      <span class="finish-kicker">COURSE TERMINÉE</span>
+      <h2 id="finishTitle">Arrivée</h2>
+      <p id="finishResult"></p>
+      <button id="btnRestartRace" class="btn-primary">RECOMMENCER</button>
     </div>
   </div>
 

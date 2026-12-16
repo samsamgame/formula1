@@ -19,6 +19,8 @@ export class F1ChampionshipEngine {
     this.startLightBulbs = [];
     this.templateChassis = null;
     this.raceStarted = false;
+    this.racePaused = false;
+    this.raceFinished = false;
     this.totalLaps = 5;
     this.nextPitCompound = 1; // Medium par défaut
 
@@ -213,6 +215,10 @@ export class F1ChampionshipEngine {
 
   spawnGrid(playerTeamId, totalLaps) {
     this.totalLaps = totalLaps;
+    this.raceFinished = false;
+    this.racePaused = false;
+    this.raceStarted = false;
+    this.playerResult = null;
     this.cars.forEach((c) => c.root.dispose());
     this.cars = [];
 
@@ -284,7 +290,7 @@ export class F1ChampionshipEngine {
   }
 
   update(dt) {
-    if (!this.raceStarted || this.cars.length === 0) return;
+    if (!this.raceStarted || this.racePaused || this.raceFinished || this.cars.length === 0) return;
 
     for (const car of this.cars) {
       if (!car.isPlayer) {
@@ -359,7 +365,15 @@ export class F1ChampionshipEngine {
   _stepCarPhysics(car, dt) {
     const comp = COMPOUND_SPECS[car.compoundIdx];
     const wearGrip = 0.72 + 0.28 * (car.tireWear / 100);
-    const totalGrip = comp.grip * wearGrip * car.team.downforce;
+    let totalGrip = comp.grip * wearGrip * car.team.downforce;
+    car.offTrack = false;
+
+    const nearestTrackPoint = this.trackPoints[car.splineIdx];
+    if (nearestTrackPoint && !car.inPitLane) {
+      const lateralDistance = BABYLON.Vector3.Distance(car.root.position, nearestTrackPoint);
+      car.offTrack = lateralDistance > 10.5;
+      if (car.offTrack) totalGrip *= 0.48;
+    }
 
     // Zone DRS : lignes droites principales
     const z = car.root.position.z;
@@ -458,6 +472,11 @@ export class F1ChampionshipEngine {
     // Détection franchissement ligne départ/arrivée
     if (car.splineIdx > this.trackLength * 0.85 && bestIdx < this.trackLength * 0.15) {
       car.lap += 1;
+      if (car.isPlayer && car.lap > this.totalLaps && !this.raceFinished) {
+        this.raceFinished = true;
+        const position = this.getStandings().findIndex((c) => c.isPlayer) + 1;
+        this.playerResult = { position, laps: this.totalLaps };
+      }
     }
     car.splineIdx = bestIdx;
     car.totalProgress = (car.lap - 1) + bestIdx / this.trackLength;
